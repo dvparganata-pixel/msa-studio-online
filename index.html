@@ -213,7 +213,48 @@ function save(){try{const payload=currentPayload();localStorage.setItem('msaStud
 function activeModule(){const panel=document.querySelector('.panel.active')?.id;if(panel==='grr')return 'grr';if(panel==='attribute')return document.querySelector('.subpanel:not(.hidden)')?.id||'repeat';return null;}
 function modulePayload(mod){const fields=MODULE_FIELDS[mod],inputs={};fields.forEach(id=>inputs[id]=$(id)?.value??'');return {module:mod,state:JSON.parse(JSON.stringify(state[mod])),inputs};}
 function applyModulePayload(payload){const mod=payload.module;hydrating=true;try{Object.entries(payload.inputs||{}).forEach(([id,v])=>{if($(id))$(id).value=v;});state[mod]=payload.state;if(mod==='repeat'||mod==='norepeat'){document.querySelector('[data-tab="attribute"]').click();document.querySelector(`[data-sub="${mod}"]`).click();$(mod==='repeat'?'r-parts':'n-parts').value=state[mod].parts;$(mod==='repeat'?'r-apps':'n-apps').value=state[mod].apps;renderAttrTable(mod);calcAttr(mod);}else{document.querySelector('[data-tab="grr"]').click();$('g-parts').value=state.grr.parts;$('g-apps').value=state.grr.apps;$('g-trials').value=state.grr.trials;buildGRR();}}finally{hydrating=false;}}
-async function initCloud(){if(!window.MSA_CONFIG?.SUPABASE_URL||!window.MSA_CONFIG?.SUPABASE_ANON_KEY||window.MSA_CONFIG.SUPABASE_URL.includes('PASTE_')){setCloudStatus('Isi config.js dengan Supabase Project URL dan anon/publishable key. Mode lokal tersedia.');return;}if(!window.supabase?.createClient){setCloudStatus('Supabase SDK tidak termuat. Periksa koneksi internet.');return;}sb=window.supabase.createClient(window.MSA_CONFIG.SUPABASE_URL,window.MSA_CONFIG.SUPABASE_ANON_KEY);const {data}=await sb.auth.getSession();if(data?.session)await handleSession(data.session);sb.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleSession(session),0);});}
+
+async function initCloud() {
+  try {
+    if (
+      !window.MSA_CONFIG?.SUPABASE_URL ||
+      !window.MSA_CONFIG?.SUPABASE_ANON_KEY ||
+      window.MSA_CONFIG.SUPABASE_URL.includes('PASTE_')
+    ) {
+      setCloudStatus('Konfigurasi Supabase belum lengkap.');
+      return;
+    }
+
+    if (!window.supabase?.createClient) {
+      setCloudStatus('Supabase SDK tidak termuat. Periksa internet.');
+      return;
+    }
+
+    sb = window.supabase.createClient(
+      window.MSA_CONFIG.SUPABASE_URL,
+      window.MSA_CONFIG.SUPABASE_ANON_KEY
+    );
+
+    setCloudStatus('Supabase siap. Silakan login atau daftar akun.');
+
+    const { data, error } = await sb.auth.getSession();
+
+    if (error) throw error;
+
+    if (data?.session) {
+      await handleSession(data.session);
+    }
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => handleSession(session), 0);
+    });
+
+  } catch (error) {
+    console.error('Supabase initialization error:', error);
+    setCloudStatus('Gagal menghubungkan Supabase: ' + error.message);
+  }
+}
+
 async function signUp(){if(!sb)return alert('Konfigurasi Supabase belum diisi.');const email=$('auth-email').value.trim(),password=$('auth-password').value;if(!email||password.length<8)return alert('Masukkan email dan password minimal 8 karakter.');const {data,error}=await sb.auth.signUp({email,password});if(error)return alert(error.message);alert(data.session?'Akun dibuat dan login berhasil.':'Akun dibuat. Silakan konfirmasi email jika diminta, kemudian login.');}
 async function signIn(){if(!sb)return alert('Konfigurasi Supabase belum diisi.');const {data,error}=await sb.auth.signInWithPassword({email:$('auth-email').value.trim(),password:$('auth-password').value});if(error)return alert(error.message);await handleSession(data.session);}
 async function signOut(){if(!sb)return;const {error}=await sb.auth.signOut();if(error)alert(error.message);currentStudyId=null;cloudUser=null;$('cloud-user').textContent='Belum login';setCloudStatus('Logout berhasil.');}
