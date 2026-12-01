@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MSA Studio — Measurement System Analysis</title>
+<style>
+:root{--navy:#14243a;--blue:#2457a6;--cyan:#eaf3ff;--bg:#f4f7fb;--line:#dce4ee;--ink:#1c2938;--muted:#68788b;--green:#16845b;--amber:#b7791f;--red:#c24141}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
+header{background:linear-gradient(120deg,#14243a,#234d7b);color:white;padding:22px clamp(16px,4vw,48px)}
+header .eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.75}h1{margin:5px 0;font-size:25px}header p{margin:0;color:#d9e7f7}
+.shell{max-width:1500px;margin:auto;padding:22px clamp(12px,3vw,34px)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.nav button,.subnav button{border:1px solid var(--line);background:white;color:var(--ink);border-radius:9px;padding:10px 15px;cursor:pointer;font-weight:650}
+.nav button.active,.subnav button.active{background:var(--navy);color:white;border-color:var(--navy)}
+.panel{display:none}.panel.active{display:block}.subnav{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 16px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #1b35500a}
+.card h2,.card h3{margin:0 0 12px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin-bottom:5px}
+input,select{width:100%;border:1px solid #cbd6e2;border-radius:8px;padding:9px 10px;background:#fff;color:var(--ink);font:inherit}
+input:focus,select:focus{outline:2px solid #9bbcf0;border-color:var(--blue)}
+button.primary{background:var(--blue);color:white;border:0;border-radius:8px;padding:10px 15px;font-weight:700;cursor:pointer}
+button.secondary{background:#edf2f8;color:var(--navy);border:1px solid var(--line);border-radius:8px;padding:9px 13px;cursor:pointer;font-weight:650}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(140px,1fr));gap:12px}
+.metric{background:#f7faff;border:1px solid var(--line);border-radius:11px;padding:14px}.metric .k{font-size:11px;color:var(--muted);font-weight:700}.metric .v{font-size:22px;font-weight:800;margin-top:4px}
+.status{display:inline-block;border-radius:99px;padding:4px 9px;font-size:11px;font-weight:800;background:#eef2f6;color:#536273}.status.good{background:#e4f5ed;color:var(--green)}.status.warn{background:#fff3dc;color:var(--amber)}.status.bad{background:#fdeaea;color:var(--red)}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:560px}table{border-collapse:separate;border-spacing:0;min-width:100%;white-space:nowrap;font-size:12px}th,td{border-right:1px solid #e7edf4;border-bottom:1px solid #e7edf4;padding:5px 7px;text-align:center}th{position:sticky;top:0;background:#edf3fa;z-index:2;color:#34465b}td:first-child,th:first-child{position:sticky;left:0;background:#f8fafc;z-index:1}th:first-child{z-index:3}td input{min-width:72px;padding:6px;border-radius:5px;font-size:12px;text-align:center}td.desc input{min-width:190px;text-align:left}td.num input{min-width:65px}
+.note{padding:11px 13px;background:#f0f6ff;border-left:3px solid var(--blue);border-radius:7px;color:#40556d;margin:10px 0}
+.resultlist{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:9px}.resultrow{border:1px solid var(--line);border-radius:9px;padding:11px}.resultrow span{display:block;color:var(--muted);font-size:11px}.resultrow strong{font-size:17px}
+.hidden{display:none!important}.small{font-size:11px}.right{text-align:right}
+@media(max-width:800px){.grid,.metrics{grid-template-columns:repeat(2,minmax(120px,1fr))}.resultlist{grid-template-columns:1fr}h1{font-size:21px}}
+@media(max-width:480px){.grid,.metrics{grid-template-columns:1fr 1fr}.shell{padding:12px}}
+
+.cloudbar{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+.cloudgrid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:10px;align-items:end}
+.cloudstatus{font-size:12px;font-weight:700;color:var(--muted);padding:8px 0}
+@media(max-width:800px){.cloudgrid{grid-template-columns:repeat(2,minmax(120px,1fr))}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script></head>
+<body>
+<header><div class="eyebrow">Quality Engineering Toolkit</div><h1>MSA Studio</h1><p>Measurement System Analysis · Attribute Agreement Analysis &amp; Variable Gage R&amp;R</p></header>
+<div class="shell">
+<div class="cloudbar">
+ <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong>MSA Studio Online · Login &amp; Database</strong><span id="cloud-status" class="cloudstatus">Memuat konfigurasi…</span></div>
+ <div class="note">Link website dapat diakses publik, tetapi input dan hasil MSA memerlukan login. Akun baru default hanya dapat melihat data; admin dapat memberikan hak editor.</div>
+ <div class="cloudgrid">
+  <div><label>Email</label><input id="auth-email" type="email" placeholder="nama@perusahaan.com" autocomplete="username"></div>
+  <div><label>Password</label><input id="auth-password" type="password" placeholder="Minimal 8 karakter" autocomplete="current-password"></div>
+  <div><label>Nama Study / Characteristic</label><input id="cloud-title" placeholder="Contoh: Ink Rub — Line A"></div>
+  <div><label>Study tersimpan</label><select id="cloud-study-list"><option value="">Pilih study dari database</option></select></div>
+ </div>
+ <div class="actions"><button class="primary" onclick="signIn()">Login</button><button class="secondary" onclick="signUp()">Daftar Akun</button><button class="secondary" onclick="signOut()">Logout</button><button class="primary" onclick="createCloudStudy()">Buat Study Online</button><button class="secondary" onclick="saveCloudStudy()">Simpan Sekarang</button><button class="secondary" onclick="refreshCloudStudies()">Refresh Riwayat</button><button class="secondary" onclick="openCloudStudy()">Buka Study</button><button class="secondary" onclick="deleteCloudStudy()">Hapus Study</button></div>
+ <div class="small muted" id="cloud-user">Belum login</div>
+</div>
+<div class="nav">
+<button class="active" data-tab="dashboard">Dashboard</button>
+<button data-tab="attribute">Attribute MSA</button>
+<button data-tab="grr">Gage R&amp;R</button>
+</div>
+<section id="dashboard" class="panel active">
+<div class="card"><h2>Ringkasan MSA</h2><p class="muted">Hasil akan diperbarui otomatis berdasarkan data yang diinput pada masing-masing study.</p>
+<div class="metrics" id="dashmetrics"></div></div>
+<div class="card"><h3>Daftar Study</h3><div class="tablewrap"><table><thead><tr><th>Jenis MSA</th><th>Study</th><th>Hasil utama</th><th>Keputusan</th></tr></thead><tbody id="dashrows"></tbody></table></div>
+<div class="note">Catatan: dashboard ini merangkum study pada sesi browser saat ini. Gunakan tombol Export JSON untuk menyimpan seluruh data dan Import JSON untuk memulihkannya.</div></div>
+</section>
+<section id="attribute" class="panel">
+<div class="subnav"><button class="active" data-sub="repeat">Repeat (2 Trial)</button><button data-sub="norepeat">No Repeat (1 Trial)</button></div>
+<div id="repeat" class="subpanel">
+<div class="card"><h2>Attribute Agreement Analysis — Repeat</h2><p class="muted">Dua hasil penilaian per part untuk setiap appraiser. Kategori default OK/NG dapat diganti sesuai sistem inspeksi.</p>
+<div class="grid">
+<div><label>Characteristic / Parameter</label><input id="r-char" value="Attribute Study"></div>
+<div><label>Jumlah Part</label><input id="r-parts" type="number" min="2" max="100" value="20"></div>
+<div><label>Jumlah Appraiser</label><input id="r-apps" type="number" min="2" max="60" value="3"></div>
+<div><label>Kategori 1</label><input id="r-cat1" value="OK"></div>
+<div><label>Kategori 2</label><input id="r-cat2" value="NG"></div>
+<div><label>Acceptance Criterion (%)</label><input id="r-crit" type="number" min="0" max="100" value="90"></div>
+<div><label>Trial</label><input value="2" disabled></div>
+<div><label>Standard / Master</label><input id="r-standardnote" value="Tentukan sebelum study" disabled></div>
+</div><div class="actions"><button class="primary" onclick="buildAttribute('repeat')">Buat / Perbarui Tabel Input</button><button class="secondary" onclick="clearStudy('repeat')">Kosongkan Data</button></div></div>
+<div class="card"><h3>Input Hasil Penilaian</h3><div class="note">Isi Standard dan hasil Trial 1 &amp; Trial 2. Pilih kategori dari dropdown. Kolom kosong tidak dihitung dalam denominator.</div><div id="r-table" class="tablewrap"></div></div>
+<div class="card"><h3>Hasil Perhitungan</h3><div id="r-results" class="resultlist"></div><h3 style="margin-top:18px">Appraiser Summary</h3><div id="r-appsummary" class="tablewrap"></div><p id="r-decision"></p></div>
+</div>
+<div id="norepeat" class="subpanel hidden">
+<div class="card"><h2>Attribute Agreement Analysis — No Repeat</h2><p class="muted">Satu hasil penilaian per part untuk setiap appraiser.</p>
+<div class="grid">
+<div><label>Characteristic / Parameter</label><input id="n-char" value="Attribute Study"></div>
+<div><label>Jumlah Part</label><input id="n-parts" type="number" min="2" max="100" value="20"></div>
+<div><label>Jumlah Appraiser</label><input id="n-apps" type="number" min="2" max="60" value="3"></div>
+<div><label>Kategori 1</label><input id="n-cat1" value="OK"></div>
+<div><label>Kategori 2</label><input id="n-cat2" value="NG"></div>
+<div><label>Acceptance Criterion (%)</label><input id="n-crit" type="number" min="0" max="100" value="90"></div>
+</div><div class="actions"><button class="primary" onclick="buildAttribute('norepeat')">Buat / Perbarui Tabel Input</button><button class="secondary" onclick="clearStudy('norepeat')">Kosongkan Data</button></div></div>
+<div class="card"><h3>Input Hasil Penilaian</h3><div class="note">Isi Standard / Master dan hasil setiap appraiser. Kolom kosong tidak dihitung.</div><div id="n-table" class="tablewrap"></div></div>
+<div class="card"><h3>Hasil Perhitungan</h3><div id="n-results" class="resultlist"></div><h3 style="margin-top:18px">Appraiser Summary</h3><div id="n-appsummary" class="tablewrap"></div><p id="n-decision"></p></div>
+</div>
+</section>
+<section id="grr" class="panel">
+<div class="card"><h2>Variable MSA — Gage R&amp;R</h2><p class="muted">Average &amp; Range Method (X̄–R), mengikuti struktur dan konstanta pada template Excel.</p>
+<div class="grid">
+<div><label>Characteristic</label><input id="g-char" value="Variable Study"></div>
+<div><label>Measurement Unit</label><input id="g-unit" value="mm"></div>
+<div><label>Jumlah Part</label><input id="g-parts" type="number" min="2" max="30" value="10"></div>
+<div><label>Jumlah Appraiser</label><input id="g-apps" type="number" min="2" max="10" value="3"></div>
+<div><label>Jumlah Trial</label><input id="g-trials" type="number" min="2" max="5" value="2"></div>
+<div><label>LSL (opsional)</label><input id="g-lsl" type="number" step="any" placeholder="Kosongkan jika tidak ada"></div>
+<div><label>USL (opsional)</label><input id="g-usl" type="number" step="any" placeholder="Kosongkan jika tidak ada"></div>
+<div><label>K1 — EV</label><input id="g-k1" type="number" step="any" value="0.8862"></div>
+<div><label>K2 — AV</label><input id="g-k2" type="number" step="any" value="0.5231"></div>
+<div><label>K3 — PV</label><input id="g-k3" type="number" step="any" value="0.3146"></div>
+</div><div class="actions"><button class="primary" onclick="buildGRR()">Buat / Perbarui Tabel Input</button><button class="secondary" onclick="clearStudy('grr')">Kosongkan Data</button></div></div>
+<div class="card"><h3>Input Hasil Pengukuran</h3><div class="note">Masukkan hasil ukur setiap part, appraiser, dan trial. Jumlah trial harus sama untuk seluruh appraiser. Tabel akan menyesuaikan konfigurasi.</div><div id="g-table" class="tablewrap"></div></div>
+<div class="card"><h3>Hasil Perhitungan Gage R&amp;R</h3><div id="g-results" class="resultlist"></div><p id="g-decision"></p></div>
+</section>
+<div class="actions"><button class="secondary" onclick="exportJSON()">Export JSON</button><button class="secondary" onclick="document.getElementById('importfile').click()">Import JSON</button><input id="importfile" class="hidden" type="file" accept=".json,application/json" onchange="importJSON(event)"><button class="secondary" onclick="window.print()">Print / Save PDF</button></div>
+<p class="muted small">Data disimpan otomatis di browser perangkat ini (localStorage). Export JSON disarankan sebagai backup. Website ini berjalan lokal dan tidak mengirim data ke server.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const state={repeat:{rows:[],parts:20,apps:3},norepeat:{rows:[],parts:20,apps:3},grr:{values:[],parts:10,apps:3,trials:2}};
+const $=id=>document.getElementById(id), num=id=>Math.max(1,Number($(id).value)||1), pct=x=>x==null||!isFinite(x)?'—':(x*100).toFixed(1)+'%', fmt=x=>x==null||!isFinite(x)?'—':Number(x).toFixed(4);
+function status(v,crit){if(v==null)return ['Belum lengkap',''];return v>crit?['ACCEPTABLE','good']:v>=.8?['MARGINAL – REVIEW','warn']:['UNACCEPTABLE','bad']}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));});
+document.querySelectorAll('.subnav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.subnav button').forEach(x=>x.classList.toggle('active',x===b));['repeat','norepeat'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.sub));});
+function opts(a,b,val){return `<option value="">—</option><option ${val===a?'selected':''}>${esc(a)}</option><option ${val===b?'selected':''}>${esc(b)}</option>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function buildAttribute(type,preserve=true){
+ const pre=type==='repeat'?'r':'n',parts=Math.min(100,num(pre+'-parts')),apps=Math.min(60,num(pre+'-apps')),trials=type==='repeat'?2:1;
+ const old=state[type].rows||[],rows=[];
+ for(let i=0;i<parts;i++){let prev=old[i]||{};rows.push({desc:prev.desc||`Part ${i+1}`,standard:prev.standard||'',ratings:Array.from({length:apps},(_,a)=>Array.from({length:trials},(_,t)=>prev.ratings?.[a]?.[t]||''))});}
+ state[type]={rows,parts,apps};renderAttrTable(type);calcAttr(type);save();
+}
+function renderAttrTable(type){
+ const pre=type==='repeat'?'r':'n',s=state[type],a=$(pre+'-cat1').value||'OK',b=$(pre+'-cat2').value||'NG',tr=type==='repeat'?2:1;
+ let h='<table><thead><tr><th>Part</th><th>Sample / Defect Description</th><th>Standard</th>';
+ s.rows[0]?.ratings.forEach((_,i)=>{h+=`<th colspan="${tr}">Appraiser ${i+1}</th>`});h+='</tr><tr><th>#</th><th></th><th></th>';
+ s.rows[0]?.ratings.forEach((_,i)=>{for(let t=0;t<tr;t++)h+=`<th>Trial ${t+1}</th>`});h+='</tr></thead><tbody>';
+ s.rows.forEach((r,i)=>{h+=`<tr><td>${i+1}</td><td class="desc"><input value="${esc(r.desc)}" data-desc="${i}"></td><td><select data-std="${i}">${opts(a,b,r.standard)}</select></td>`;
+ r.ratings.forEach((rr,j)=>rr.forEach((v,t)=>h+=`<td><select data-rating="${i},${j},${t}">${opts(a,b,v)}</select></td>`));h+='</tr>';});h+='</tbody></table>';
+ $(pre+'-table').innerHTML=h;
+ $(pre+'-table').querySelectorAll('input,select').forEach(el=>el.addEventListener('change',()=>{let d=el.dataset;if(d.desc!==undefined)s.rows[+d.desc].desc=el.value;if(d.std!==undefined)s.rows[+d.std].standard=el.value;if(d.rating){let [i,j,t]=d.rating.split(',').map(Number);s.rows[i].ratings[j][t]=el.value;}calcAttr(type);save();}));
+}
+function rate(a,b){return a&&b?a===b:null}
+function calcAttr(type){
+ const s=state[type],pre=type==='repeat'?'r':'n',crit=(Number($(pre+'-crit').value)||90)/100;
+ if(!s.rows.length){$(pre+'-results').innerHTML='';$(pre+'-appsummary').innerHTML='';return}
+ let allMatch=0,allCount=0,betweenMatch=0,betweenCount=0;
+ const appSummary=Array.from({length:s.apps},()=>({withinMatch:0,withinCount:0,stdMatch:0,stdCount:0,valid:0}));
+ s.rows.forEach(row=>{
+  const validByApp=row.ratings.map((trials,j)=>{
+   const valid=trials.filter(v=>v!==''&&v!==null&&v!==undefined);
+   appSummary[j].valid+=valid.length;
+   if(type==='repeat'&&trials.length>=2&&trials[0]!==''&&trials[0]!=null&&trials[1]!==''&&trials[1]!=null){appSummary[j].withinCount++;if(trials[0]===trials[1])appSummary[j].withinMatch++;}
+   valid.forEach(v=>{allCount++;appSummary[j].stdCount++;if(row.standard!==''&&row.standard!=null&&v===row.standard){allMatch++;appSummary[j].stdMatch++;}});
+   return valid;
+  });
+  const flat=validByApp.flat(),counts=new Map();flat.forEach(v=>counts.set(v,(counts.get(v)||0)+1));
+  let agreeing=0;counts.forEach(c=>agreeing+=c*(c-1)/2);let total=flat.length*(flat.length-1)/2;
+  if(type==='repeat')validByApp.forEach((vals,j)=>{const r=row.ratings[j],both=r.length>=2&&r[0]!==''&&r[0]!=null&&r[1]!==''&&r[1]!=null;if(both){total--;if(r[0]===r[1])agreeing--;}});
+  betweenCount+=total;betweenMatch+=agreeing;
+ });
+ const overall=allCount?allMatch/allCount:null,between=betweenCount?betweenMatch/betweenCount:null;
+ const withinByApp=appSummary.map(a=>a.withinCount?a.withinMatch/a.withinCount:null);
+ const validWithin=withinByApp.filter(v=>v!==null),minWithin=type==='repeat'&&validWithin.length?Math.min(...validWithin):null;
+ const stdByApp=appSummary.map(a=>a.stdCount?a.stdMatch/a.stdCount:null);
+ const validStd=stdByApp.filter(v=>v!==null),minStd=validStd.length?Math.min(...validStd):null;
+ const metrics=type==='repeat'?[['Minimum Agreement Within Appraiser',minWithin],['Minimum Agreement Each Appraiser vs Standard',minStd],['Agreement Between Appraisers',between],['Agreement All Appraisers vs Standard',overall]]:[['Minimum Agreement Each Appraiser vs Standard',minStd],['Agreement Between Appraisers',between],['Agreement All Appraisers vs Standard',overall]];
+ $(pre+'-results').innerHTML=metrics.map(([n,v])=>`<div class="resultrow"><span>${n}</span><strong>${pct(v)}</strong></div>`).join('');
+ let table='<table><thead><tr><th>Appraiser</th>';if(type==='repeat')table+='<th>Within Appraiser</th>';table+='<th>Vs Standard</th><th>Valid Judgments</th></tr></thead><tbody>';
+ appSummary.forEach((a,j)=>{const vs=a.stdCount?a.stdMatch/a.stdCount:null,within=a.withinCount?a.withinMatch/a.withinCount:null;table+=`<tr><td>Appraiser ${j+1}</td>`;if(type==='repeat')table+=`<td>${pct(within)}</td>`;table+=`<td>${pct(vs)}</td><td>${a.valid}</td></tr>`;});table+='</tbody></table>';$ (pre+'-appsummary').innerHTML=table;
+ const complete=metrics.every(x=>x[1]!==null),minMetric=complete?Math.min(...metrics.map(x=>x[1])):null,decision=complete?(minMetric>crit?'ACCEPTABLE':minMetric>=.8?'MARGINAL – REVIEW':'UNACCEPTABLE'):'Belum lengkap';
+ $(pre+'-decision').innerHTML=`<strong>Overall Decision: </strong><span class="status ${complete?(decision==='ACCEPTABLE'?'good':decision.startsWith('MARGINAL')?'warn':'bad'):''}">${decision}</span><span class="muted small"> · Kriteria: > ${pct(crit)} (mengikuti template)</span>`;
+ state[type].result={overall,minWithin,minStd,between,decision,appraiserSummary:appSummary.map((a,j)=>({appraiser:j+1,within:a.withinCount?a.withinMatch/a.withinCount:null,vsStandard:a.stdCount?a.stdMatch/a.stdCount:null,validJudgments:a.valid}))};updateDash();save();
+}
+function clearStudy(type){if(type==='grr'){state.grr={values:[],parts:0,apps:0,trials:0};$('g-table').innerHTML='';$('g-results').innerHTML='';$('g-decision').textContent='';}else{state[type].rows.forEach(r=>{r.standard='';r.ratings=r.ratings.map(a=>a.map(()=>''));});renderAttrTable(type);calcAttr(type);}save();}
+function buildGRR(){
+ let p=Math.min(30,num('g-parts')),a=Math.min(10,num('g-apps')),t=Math.min(5,num('g-trials')),old=state.grr.values||[];
+ state.grr={parts:p,apps:a,trials:t,values:Array.from({length:p},(_,i)=>Array.from({length:a},(_,j)=>Array.from({length:t},(_,k)=>old[i]?.[j]?.[k]??'')))};
+ let h='<table><thead><tr><th>Part</th>';for(let j=0;j<a;j++)h+=`<th colspan="${t}">Appraiser ${j+1}</th>`;h+='</tr><tr><th>#</th>';for(let j=0;j<a;j++)for(let k=0;k<t;k++)h+=`<th>Trial ${k+1}</th>`;h+='</tr></thead><tbody>';
+ state.grr.values.forEach((row,i)=>{h+=`<tr><td>${i+1}</td>`;row.forEach((rr,j)=>rr.forEach((v,k)=>h+=`<td class="num"><input type="number" step="any" value="${esc(v)}" data-g="${i},${j},${k}"></td>`));h+='</tr>';});h+='</tbody></table>';$('g-table').innerHTML=h;
+ $('g-table').querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{let [i,j,k]=el.dataset.g.split(',').map(Number);state.grr.values[i][j][k]=el.value===''?'':Number(el.value);calcGRR();save();}));calcGRR();save();
+}
+function calcGRR(){
+ const s=state.grr;if(!s.values?.length){$('g-results').innerHTML='';return}
+ const nums=s.values.flat(2).filter(v=>v!==''&&v!==null&&isFinite(v));const expected=s.parts*s.apps*s.trials;
+ if(nums.length!==expected){$('g-results').innerHTML=`<div class="resultrow"><span>Kelengkapan data</span><strong>${nums.length} / ${expected}</strong></div>`;$('g-decision').innerHTML='<span class="status warn">Lengkapi seluruh pengukuran untuk menghitung Gage R&amp;R</span>';updateDash();return;}
+ const means=s.values.map(row=>row.map(x=>x.reduce((a,b)=>a+b,0)/s.trials));
+ const ranges=s.values.map(row=>row.map(x=>Math.max(...x)-Math.min(...x)));
+ const allRanges=ranges.flat(),rbar=allRanges.reduce((a,b)=>a+b,0)/allRanges.length;
+ const appMeans=Array.from({length:s.apps},(_,j)=>means.map(row=>row[j]).reduce((a,b)=>a+b,0)/s.parts);
+ const xdiff=Math.max(...appMeans)-Math.min(...appMeans);
+ const partMeans=means.map(row=>row.reduce((a,b)=>a+b,0)/s.apps);
+ const k1=Number($('g-k1').value)||0,k2=Number($('g-k2').value)||0,k3=Number($('g-k3').value)||0;
+ const EV=rbar*k1,AV=Math.sqrt(Math.max(0,(xdiff*k2)**2-(EV**2/(s.apps*s.trials))));
+ const GRR=Math.sqrt(EV**2+AV**2),Rp=Math.max(...partMeans)-Math.min(...partMeans),PV=Rp*k3,TV=Math.sqrt(GRR**2+PV**2);
+ const pctGRR=TV?GRR/TV:null,ndc=GRR?Math.floor(1.41*PV/GRR):null;
+ const decision=pctGRR===null?'—':pctGRR<=.10?'ACCEPTABLE':pctGRR<=.30?'MARGINAL – REVIEW':'UNACCEPTABLE';
+ const metrics=[['Average Range (R̄)',rbar],['X̄ difference antar appraiser',xdiff],['EV — Repeatability',EV],['AV — Reproducibility',AV],['Gage R&amp;R',GRR],['PV — Part Variation',PV],['Total Variation',TV],['% Gage R&amp;R',pctGRR],['ndc',ndc]];
+ $('g-results').innerHTML=metrics.map(([n,v])=>`<div class="resultrow"><span>${n}</span><strong>${n.includes('%')?pct(v):fmt(v)}</strong></div>`).join('');
+ $('g-decision').innerHTML=`<strong>Overall Decision: </strong><span class="status ${pctGRR<=.1?'good':pctGRR<=.3?'warn':'bad'}">${decision}</span><span class="muted small"> · ≤10% acceptable; 10–30% marginal; >30% unacceptable (aturan keputusan template)</span>`;
+ state.grr.result={rbar,xdiff,EV,AV,GRR,PV,TV,pctGRR,ndc,decision};updateDash();save();
+}
+function updateDash(){
+ const attr=[['Attribute · Repeat',state.repeat.result],['Attribute · No Repeat',state.norepeat.result]],g=state.grr.result;
+ const count=attr.filter(x=>x[1]).length+(g?1:0),good=attr.filter(x=>x[1]?.decision==='ACCEPTABLE').length+(g?.decision==='ACCEPTABLE'?1:0);
+ $('dashmetrics').innerHTML=[['Total MSA selesai',count],['Attribute study',attr.filter(x=>x[1]).length],['Variable study',g?1:0],['Acceptable',good]].map(([k,v])=>`<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+ const rows=attr.map(([name,r])=>`<tr><td>Attribute</td><td>${name}</td><td>${r?pct(r.overall):'—'}</td><td>${r?`<span class="status ${r.decision==='ACCEPTABLE'?'good':r.decision.startsWith('MARGINAL')?'warn':'bad'}">${r.decision}</span>`:'Belum dihitung'}</td></tr>`);
+ rows.push(`<tr><td>Variable</td><td>Gage R&amp;R</td><td>${g?pct(g.pctGRR):'—'}</td><td>${g?g.decision:'Belum dihitung'}</td></tr>`);$('dashrows').innerHTML=rows.join('');
+}
+const INPUT_IDS=['r-char','r-parts','r-apps','r-cat1','r-cat2','r-crit','n-char','n-parts','n-apps','n-cat1','n-cat2','n-crit','g-char','g-unit','g-parts','g-apps','g-trials','g-lsl','g-usl','g-k1','g-k2','g-k3'];
+let sb=null,cloudUser=null,cloudTimer=null,hydrating=false,currentStudyId=null,currentStudyType=null;
+const MODULE_FIELDS={repeat:['r-char','r-parts','r-apps','r-cat1','r-cat2','r-crit'],norepeat:['n-char','n-parts','n-apps','n-cat1','n-cat2','n-crit'],grr:['g-char','g-unit','g-parts','g-apps','g-trials','g-lsl','g-usl','g-k1','g-k2','g-k3']};
+function currentPayload(){return {state,inputs:Object.fromEntries(INPUT_IDS.map(id=>[id,$(id)?.value]))};}
+function setCloudStatus(t){const el=$('cloud-status');if(el)el.textContent=t;}
+function save(){try{const payload=currentPayload();localStorage.setItem('msaStudioData',JSON.stringify(payload));if(sb&&cloudUser&&currentStudyId&&!hydrating){clearTimeout(cloudTimer);setCloudStatus('Ada perubahan · menyimpan otomatis…');cloudTimer=setTimeout(()=>saveCloudStudy(false),1000);}}catch(e){}}
+function activeModule(){const panel=document.querySelector('.panel.active')?.id;if(panel==='grr')return 'grr';if(panel==='attribute')return document.querySelector('.subpanel:not(.hidden)')?.id||'repeat';return null;}
+function modulePayload(mod){const fields=MODULE_FIELDS[mod],inputs={};fields.forEach(id=>inputs[id]=$(id)?.value??'');return {module:mod,state:JSON.parse(JSON.stringify(state[mod])),inputs};}
+function applyModulePayload(payload){const mod=payload.module;hydrating=true;try{Object.entries(payload.inputs||{}).forEach(([id,v])=>{if($(id))$(id).value=v;});state[mod]=payload.state;if(mod==='repeat'||mod==='norepeat'){document.querySelector('[data-tab="attribute"]').click();document.querySelector(`[data-sub="${mod}"]`).click();$(mod==='repeat'?'r-parts':'n-parts').value=state[mod].parts;$(mod==='repeat'?'r-apps':'n-apps').value=state[mod].apps;renderAttrTable(mod);calcAttr(mod);}else{document.querySelector('[data-tab="grr"]').click();$('g-parts').value=state.grr.parts;$('g-apps').value=state.grr.apps;$('g-trials').value=state.grr.trials;buildGRR();}}finally{hydrating=false;}}
+async function initCloud(){if(!window.MSA_CONFIG?.SUPABASE_URL||!window.MSA_CONFIG?.SUPABASE_ANON_KEY||window.MSA_CONFIG.SUPABASE_URL.includes('PASTE_')){setCloudStatus('Isi config.js dengan Supabase Project URL dan anon/publishable key. Mode lokal tersedia.');return;}if(!window.supabase?.createClient){setCloudStatus('Supabase SDK tidak termuat. Periksa koneksi internet.');return;}sb=window.supabase.createClient(window.MSA_CONFIG.SUPABASE_URL,window.MSA_CONFIG.SUPABASE_ANON_KEY);const {data}=await sb.auth.getSession();if(data?.session)await handleSession(data.session);sb.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleSession(session),0);});}
+async function signUp(){if(!sb)return alert('Konfigurasi Supabase belum diisi.');const email=$('auth-email').value.trim(),password=$('auth-password').value;if(!email||password.length<8)return alert('Masukkan email dan password minimal 8 karakter.');const {data,error}=await sb.auth.signUp({email,password});if(error)return alert(error.message);alert(data.session?'Akun dibuat dan login berhasil.':'Akun dibuat. Silakan konfirmasi email jika diminta, kemudian login.');}
+async function signIn(){if(!sb)return alert('Konfigurasi Supabase belum diisi.');const {data,error}=await sb.auth.signInWithPassword({email:$('auth-email').value.trim(),password:$('auth-password').value});if(error)return alert(error.message);await handleSession(data.session);}
+async function signOut(){if(!sb)return;const {error}=await sb.auth.signOut();if(error)alert(error.message);currentStudyId=null;cloudUser=null;$('cloud-user').textContent='Belum login';setCloudStatus('Logout berhasil.');}
+async function handleSession(session){cloudUser=session?.user||null;if(!cloudUser){$('cloud-user').textContent='Belum login';return;}$('cloud-user').textContent='Login sebagai: '+cloudUser.email+' · Study bersama';setCloudStatus('Login berhasil. Memuat daftar study…');await refreshCloudStudies();}
+async function createCloudStudy(){if(!cloudUser)return alert('Login terlebih dahulu.');const mod=activeModule();if(!mod)return alert('Pilih modul Attribute Repeat, Attribute No Repeat, atau Gage R&R.');const payload=modulePayload(mod),title=$('cloud-title').value.trim()||payload.inputs[MODULE_FIELDS[mod][0]]||'MSA Study';const {data,error}=await sb.from('msa_studies').insert({title,study_type:mod,characteristic:payload.inputs[MODULE_FIELDS[mod][0]],payload,results:state[mod].result||null,owner_id:cloudUser.id}).select('id').single();if(error)return alert('Tidak dapat membuat study: '+error.message);currentStudyId=data.id;currentStudyType=mod;setCloudStatus('Study dibuat. Perubahan berikutnya tersimpan otomatis.');await refreshCloudStudies();$('cloud-study-list').value=currentStudyId;}
+async function saveCloudStudy(manual=true){if(!cloudUser||!currentStudyId){if(manual)alert('Buat atau buka Study Online terlebih dahulu.');return;}const mod=activeModule();if(!mod){if(manual)alert('Pilih modul MSA.');return;}if(currentStudyType&&mod!==currentStudyType){if(manual)alert('Study aktif adalah '+currentStudyType+'. Buat atau buka study untuk modul '+mod+' terlebih dahulu.');return;}const payload=modulePayload(mod),fields=MODULE_FIELDS[mod];const {error}=await sb.from('msa_studies').update({title:$('cloud-title').value.trim()||'MSA Study',study_type:mod,characteristic:payload.inputs[fields[0]],payload,results:state[mod].result||null,updated_at:new Date().toISOString()}).eq('id',currentStudyId);if(error){setCloudStatus('Gagal menyimpan: '+error.message);if(manual)alert(error.message);return;}setCloudStatus('Tersimpan otomatis · '+new Date().toLocaleString());}
+async function refreshCloudStudies(){if(!cloudUser||!sb)return;const {data,error}=await sb.from('msa_studies').select('id,title,study_type,characteristic,updated_at').order('updated_at',{ascending:false}).limit(200);if(error){setCloudStatus('Gagal memuat study: '+error.message);return;}const sel=$('cloud-study-list');sel.innerHTML='<option value="">Pilih study dari database</option>'+(data||[]).map(x=>`<option value="${x.id}">${esc(x.title)} · ${esc(x.study_type)} · ${new Date(x.updated_at).toLocaleString()}</option>`).join('');if(currentStudyId)sel.value=currentStudyId;setCloudStatus(`${(data||[]).length} study tersedia di database bersama.`);}
+async function openCloudStudy(){if(!cloudUser)return alert('Login terlebih dahulu.');const id=$('cloud-study-list').value;if(!id)return alert('Pilih study yang ingin dibuka.');const {data,error}=await sb.from('msa_studies').select('*').eq('id',id).single();if(error)return alert('Gagal membuka study: '+error.message);currentStudyId=data.id;currentStudyType=data.study_type;$('cloud-title').value=data.title;applyModulePayload(data.payload);setCloudStatus('Study dibuka. Perubahan akan tersimpan otomatis.');}
+async function deleteCloudStudy(){if(!cloudUser)return alert('Login terlebih dahulu.');const id=$('cloud-study-list').value||currentStudyId;if(!id)return alert('Pilih study yang akan dihapus.');if(!confirm('Hapus study ini dari database?'))return;const {error}=await sb.from('msa_studies').delete().eq('id',id);if(error)return alert(error.message);if(currentStudyId===id){currentStudyId=null;currentStudyType=null;}await refreshCloudStudies();setCloudStatus('Study dihapus.');}
+function applyPayload(d){if(!d)return;hydrating=true;try{Object.entries(d.inputs||{}).forEach(([id,v])=>{if($(id))$(id).value=v;});if(d.state)Object.assign(state,d.state);if(state.repeat?.rows?.length){$('r-parts').value=state.repeat.parts;$('r-apps').value=state.repeat.apps;renderAttrTable('repeat');calcAttr('repeat');}if(state.norepeat?.rows?.length){$('n-parts').value=state.norepeat.parts;$('n-apps').value=state.norepeat.apps;renderAttrTable('norepeat');calcAttr('norepeat');}if(state.grr?.values?.length){$('g-parts').value=state.grr.parts;$('g-apps').value=state.grr.apps;$('g-trials').value=state.grr.trials;buildGRR();}updateDash();}finally{hydrating=false;}}
+function exportJSON(){const data=JSON.stringify(currentPayload());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='MSA_Studio_Backup.json';a.click();URL.revokeObjectURL(a.href);}
+function importJSON(ev){const f=ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.state)throw 0;Object.assign(state,d.state);Object.entries(d.inputs||{}).forEach(([id,v])=>{if($(id))$(id).value=v;});if(state.repeat.rows.length)buildAttribute('repeat');if(state.norepeat.rows.length)buildAttribute('norepeat');if(state.grr.values.length){$('g-parts').value=state.grr.parts;$('g-apps').value=state.grr.apps;$('g-trials').value=state.grr.trials;buildGRR();}save();alert('Data berhasil diimpor.');}catch(e){alert('File JSON tidak valid.');}};rd.readAsText(f);}
+function load(){try{const d=JSON.parse(localStorage.getItem('msaStudioData'));if(d)applyPayload(d);}catch(e){}updateDash();}
+load();INPUT_IDS.forEach(id=>$(id)?.addEventListener('input',()=>save()));initCloud();
+</script></body></html>
